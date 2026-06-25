@@ -1,0 +1,36 @@
+{
+  "name": "skills-first-platform",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "lint": "biome check .",
+    "lint:fix": "biome check --write .",
+    "format": "biome format --write .",
+    "typecheck": "turbo run typecheck",
+    "proto:lint": "buf lint",
+    "proto:generate": "buf generate",
+    "proto:breaking": "buf breaking --against '.git#branch=main'",
+    "go:test": "go test github.com/skills-first/platform/services/... github.com/skills-first/platform/pkg/...",
+    "go:vet": "go vet github.com/skills-first/platform/services/... github.com/skills-first/platform/pkg/...",
+    "go:build": "go build github.com/skills-first/platform/services/...",
+    "infra:up": "docker compose -f infra/compose/docker-compose.yml up -d",
+    "infra:down": "docker compose -f infra/compose/docker-compose.yml down",
+    "infra:logs": "docker compose -f infra/compose/docker-compose.yml logs -f",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@bufbuild/buf": "^1.47.0",
+    "husky": "^9.1.7",
+    "turbo": "^2.3.3"
+  },
+  "packageManager": "pnpm@11.5.2",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  }
+}

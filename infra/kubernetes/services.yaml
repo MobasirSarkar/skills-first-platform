@@ -1,0 +1,459 @@
+---
+# Namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: skills-first
+
+---
+# ── identity-service ──────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: identity-service
+  namespace: skills-first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: identity-service
+  template:
+    metadata:
+      labels:
+        app: identity-service
+    spec:
+      containers:
+        - name: identity-service
+          image: ghcr.io/skills-first/platform/identity-service:latest
+          ports:
+            - containerPort: 8081
+          env:
+            - name: SERVICE_NAME
+              value: identity-service
+            - name: PORT
+              value: "8081"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: identity-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: identity-service-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8081
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: identity-service
+  namespace: skills-first
+spec:
+  selector:
+    app: identity-service
+  ports:
+    - port: 8081
+      targetPort: 8081
+
+---
+# ── candidate-service ─────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: candidate-service
+  namespace: skills-first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: candidate-service
+  template:
+    metadata:
+      labels:
+        app: candidate-service
+    spec:
+      containers:
+        - name: candidate-service
+          image: ghcr.io/skills-first/platform/candidate-service:latest
+          ports:
+            - containerPort: 8082
+          env:
+            - name: SERVICE_NAME
+              value: candidate-service
+            - name: PORT
+              value: "8082"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: candidate-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shared-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: candidate-service
+  namespace: skills-first
+spec:
+  selector:
+    app: candidate-service
+  ports:
+    - port: 8082
+      targetPort: 8082
+
+---
+# ── assessment-service ────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: assessment-service
+  namespace: skills-first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: assessment-service
+  template:
+    metadata:
+      labels:
+        app: assessment-service
+    spec:
+      containers:
+        - name: assessment-service
+          image: ghcr.io/skills-first/platform/assessment-service:latest
+          ports:
+            - containerPort: 8083
+          env:
+            - name: SERVICE_NAME
+              value: assessment-service
+            - name: PORT
+              value: "8083"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: assessment-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shared-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: assessment-service
+  namespace: skills-first
+spec:
+  selector:
+    app: assessment-service
+  ports:
+    - port: 8083
+      targetPort: 8083
+
+---
+# ── scoring-service ───────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scoring-service
+  namespace: skills-first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: scoring-service
+  template:
+    metadata:
+      labels:
+        app: scoring-service
+    spec:
+      containers:
+        - name: scoring-service
+          image: ghcr.io/skills-first/platform/scoring-service:latest
+          ports:
+            - containerPort: 8084
+          env:
+            - name: SERVICE_NAME
+              value: scoring-service
+            - name: PORT
+              value: "8084"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: scoring-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shared-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+            - name: LLM_PROVIDER
+              value: anthropic
+            - name: LLM_MODEL
+              value: claude-sonnet-4-6
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: scoring-service-secrets
+                  key: llm-api-key
+            - name: ASSESSMENT_SERVICE_ADDR
+              value: http://assessment-service:8083
+            - name: CANDIDATE_SERVICE_ADDR
+              value: http://candidate-service:8082
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: scoring-service
+  namespace: skills-first
+spec:
+  selector:
+    app: scoring-service
+  ports:
+    - port: 8084
+      targetPort: 8084
+
+---
+# ── recruiter-service ─────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recruiter-service
+  namespace: skills-first
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: recruiter-service
+  template:
+    metadata:
+      labels:
+        app: recruiter-service
+    spec:
+      containers:
+        - name: recruiter-service
+          image: ghcr.io/skills-first/platform/recruiter-service:latest
+          ports:
+            - containerPort: 8085
+          env:
+            - name: SERVICE_NAME
+              value: recruiter-service
+            - name: PORT
+              value: "8085"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: recruiter-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shared-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+            - name: CANDIDATE_SERVICE_ADDR
+              value: http://candidate-service:8082
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: recruiter-service
+  namespace: skills-first
+spec:
+  selector:
+    app: recruiter-service
+  ports:
+    - port: 8085
+      targetPort: 8085
+
+---
+# ── notification-service ──────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: skills-first
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: notification-service
+  template:
+    metadata:
+      labels:
+        app: notification-service
+    spec:
+      containers:
+        - name: notification-service
+          image: ghcr.io/skills-first/platform/notification-service:latest
+          ports:
+            - containerPort: 8086
+          env:
+            - name: SERVICE_NAME
+              value: notification-service
+            - name: PORT
+              value: "8086"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: notification-service-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: shared-secrets
+                  key: jwt-secret
+            - name: NATS_URL
+              value: nats://nats:4222
+            - name: OTEL_ENDPOINT
+              value: otel-collector:4317
+            - name: ENVIRONMENT
+              value: production
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: skills-first
+spec:
+  selector:
+    app: notification-service
+  ports:
+    - port: 8086
+      targetPort: 8086
+
+---
+# ── NATS ──────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nats
+  namespace: skills-first
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nats
+  template:
+    metadata:
+      labels:
+        app: nats
+    spec:
+      containers:
+        - name: nats
+          image: nats:2.10-alpine
+          args: ["-js", "-m", "8222"]
+          ports:
+            - containerPort: 4222
+            - containerPort: 8222
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nats
+  namespace: skills-first
+spec:
+  selector:
+    app: nats
+  ports:
+    - name: client
+      port: 4222
+      targetPort: 4222
+    - name: monitoring
+      port: 8222
+      targetPort: 8222

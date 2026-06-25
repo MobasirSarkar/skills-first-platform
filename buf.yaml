@@ -1,0 +1,20 @@
+version: v2
+modules:
+  - path: proto
+    name: buf.build/skills-first/platform
+lint:
+  use:
+    - STANDARD
+    - COMMENTS
+    - UNARY_RPC
+  except:
+    - PACKAGE_VERSION_SUFFIX
+    - PACKAGE_DIRECTORY_MATCH
+  enum_zero_value_suffix: _UNSPECIFIED
+  service_suffix: Service
+breaking:
+  use:
+    - FILE
+  except:
+    - EXTENSION_NO_DELETE
+    - FIELD_SAME_DEFAULT

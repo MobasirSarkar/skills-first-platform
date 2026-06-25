@@ -1,0 +1,12 @@
+go 1.26
+
+use (
+	./gen/proto/go
+	./pkg
+	./services/assessment-service
+	./services/candidate-service
+	./services/identity-service
+	./services/notification-service
+	./services/recruiter-service
+	./services/scoring-service
+)

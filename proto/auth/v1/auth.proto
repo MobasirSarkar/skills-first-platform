@@ -1,0 +1,173 @@
+// Package skills.auth.v1 defines the IdentityService for authentication and authorization.
+syntax = "proto3";
+
+package skills.auth.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/skills-first/platform/gen/proto/go/auth/v1;authv1";
+
+// IdentityService manages user registration, authentication, and token lifecycle.
+service IdentityService {
+  // RegisterCandidate creates a new candidate account.
+  rpc RegisterCandidate(RegisterCandidateRequest) returns (RegisterCandidateResponse);
+  // RegisterRecruiter creates a new recruiter account.
+  rpc RegisterRecruiter(RegisterRecruiterRequest) returns (RegisterRecruiterResponse);
+  // Login authenticates a user and returns a token pair.
+  rpc Login(LoginRequest) returns (LoginResponse);
+  // RefreshToken exchanges a valid refresh token for a new token pair.
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  // Logout invalidates the given refresh token.
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+  // ValidateToken verifies a JWT and returns the embedded claims.
+  // Used by other services to authenticate inbound requests.
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  // GetCurrentUser returns the profile for the currently authenticated user.
+  rpc GetCurrentUser(GetCurrentUserRequest) returns (GetCurrentUserResponse);
+}
+
+// UserRole enumerates the roles a user can hold in the platform.
+enum UserRole {
+  // USER_ROLE_UNSPECIFIED is the default zero value.
+  USER_ROLE_UNSPECIFIED = 0;
+  // USER_ROLE_CANDIDATE is a job-seeker completing assessments.
+  USER_ROLE_CANDIDATE = 1;
+  // USER_ROLE_RECRUITER is a hiring manager searching and evaluating candidates.
+  USER_ROLE_RECRUITER = 2;
+  // USER_ROLE_ADMIN has full platform management access.
+  USER_ROLE_ADMIN = 3;
+}
+
+// TokenPair holds a short-lived access token and a longer-lived refresh token.
+message TokenPair {
+  // access_token is a signed JWT used for authenticating API requests.
+  string access_token = 1;
+  // refresh_token is a long-lived token used to obtain a new token pair.
+  string refresh_token = 2;
+  // expires_at is the expiry time of the access_token.
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+// UserInfo contains public, non-sensitive information about an authenticated user.
+message UserInfo {
+  // id is the UUID of the user.
+  string id = 1;
+  // email is the user's verified email address.
+  string email = 2;
+  // role is the user's role in the platform.
+  UserRole role = 3;
+  // created_at is the time the account was created.
+  google.protobuf.Timestamp created_at = 4;
+}
+
+// RegisterCandidateRequest contains the registration fields for a new candidate.
+message RegisterCandidateRequest {
+  // full_name is the candidate's display name.
+  string full_name = 1;
+  // email is the candidate's email address. Must be unique.
+  string email = 2;
+  // password is the candidate's plaintext password (hashed server-side).
+  string password = 3;
+}
+
+// RegisterCandidateResponse contains the result of a successful candidate registration.
+message RegisterCandidateResponse {
+  // user is the newly created user's public info.
+  UserInfo user = 1;
+  // tokens is the initial authentication token pair.
+  TokenPair tokens = 2;
+}
+
+// RegisterRecruiterRequest contains the registration fields for a new recruiter.
+message RegisterRecruiterRequest {
+  // full_name is the recruiter's display name.
+  string full_name = 1;
+  // email is the recruiter's email address. Must be unique.
+  string email = 2;
+  // password is the recruiter's plaintext password (hashed server-side).
+  string password = 3;
+  // company_name is the name of the recruiter's company (created automatically).
+  string company_name = 4;
+}
+
+// RegisterRecruiterResponse contains the result of a successful recruiter registration.
+message RegisterRecruiterResponse {
+  // user is the newly created user's public info.
+  UserInfo user = 1;
+  // tokens is the initial authentication token pair.
+  TokenPair tokens = 2;
+  // company_id is the UUID of the auto-created company.
+  string company_id = 3;
+}
+
+// LoginRequest contains credentials for authenticating an existing user.
+message LoginRequest {
+  // email is the user's registered email address.
+  string email = 1;
+  // password is the user's plaintext password.
+  string password = 2;
+}
+
+// LoginResponse contains the authentication result for a successful login.
+message LoginResponse {
+  // user is the authenticated user's public info.
+  UserInfo user = 1;
+  // tokens is the newly issued token pair.
+  TokenPair tokens = 2;
+}
+
+// RefreshTokenRequest contains the refresh token to exchange for a new pair.
+message RefreshTokenRequest {
+  // refresh_token is the long-lived token obtained during login or prior refresh.
+  string refresh_token = 1;
+}
+
+// RefreshTokenResponse contains the new token pair issued for the refresh.
+message RefreshTokenResponse {
+  // tokens is the newly issued token pair. The old refresh token is invalidated.
+  TokenPair tokens = 1;
+}
+
+// LogoutRequest contains the refresh token to invalidate.
+message LogoutRequest {
+  // refresh_token is the token to revoke. The access token will expire naturally.
+  string refresh_token = 1;
+}
+
+// LogoutResponse is returned on successful logout.
+message LogoutResponse {}
+
+// ValidateTokenRequest contains the JWT to verify.
+message ValidateTokenRequest {
+  // access_token is the JWT to validate.
+  string access_token = 1;
+}
+
+// ValidateTokenResponse contains the claims extracted from a valid JWT.
+message ValidateTokenResponse {
+  // user_id is the UUID claim from the token.
+  string user_id = 1;
+  // role is the role claim from the token.
+  UserRole role = 2;
+  // expires_at is the expiry time of the token.
+  google.protobuf.Timestamp expires_at = 3;
+}
+
+// GetCurrentUserRequest is sent to retrieve the profile of the authenticated user.
+message GetCurrentUserRequest {}
+
+// GetCurrentUserResponse contains the authenticated user's profile.
+message GetCurrentUserResponse {
+  // user is the authenticated user's public info.
+  UserInfo user = 1;
+}
+
+// UserRegisteredEvent is published to NATS when a new user account is created.
+message UserRegisteredEvent {
+  // user_id is the UUID of the newly registered user.
+  string user_id = 1;
+  // role is the role of the new user.
+  UserRole role = 2;
+  // occurred_at is the time of registration.
+  google.protobuf.Timestamp occurred_at = 3;
+}

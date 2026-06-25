@@ -1,0 +1,17 @@
+{
+  "name": "@skills-first/config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./tsconfig/*": "./tsconfig/*.json",
+    "./tailwind": "./tailwind/preset.ts",
+    "./tailwind/tokens": "./tailwind/tokens.css"
+  },
+  "files": ["tsconfig", "tailwind"],
+  "peerDependencies": {
+    "tailwindcss": ">=3.0.0"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

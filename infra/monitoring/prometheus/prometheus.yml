@@ -1,0 +1,36 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8888"]
+
+  - job_name: identity-service
+    static_configs:
+      - targets: ["host.docker.internal:8101"]
+
+  - job_name: candidate-service
+    static_configs:
+      - targets: ["host.docker.internal:8102"]
+
+  - job_name: assessment-service
+    static_configs:
+      - targets: ["host.docker.internal:8103"]
+
+  - job_name: scoring-service
+    static_configs:
+      - targets: ["host.docker.internal:8104"]
+
+  - job_name: recruiter-service
+    static_configs:
+      - targets: ["host.docker.internal:8105"]
+
+  - job_name: notification-service
+    static_configs:
+      - targets: ["host.docker.internal:8106"]

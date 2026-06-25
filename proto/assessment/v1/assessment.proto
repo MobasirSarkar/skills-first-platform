@@ -1,0 +1,297 @@
+// Package skills.assessment.v1 defines the AssessmentService for managing assessments and submissions.
+syntax = "proto3";
+
+package skills.assessment.v1;
+
+import "common/v1/common.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/skills-first/platform/gen/proto/go/assessment/v1;assessmentv1";
+
+// AssessmentService manages assessments, their tasks, resources, and candidate submissions.
+service AssessmentService {
+  // ListAssessments returns available assessments, optionally filtered.
+  rpc ListAssessments(ListAssessmentsRequest) returns (ListAssessmentsResponse);
+  // GetAssessment returns a single assessment with its tasks and resources.
+  rpc GetAssessment(GetAssessmentRequest) returns (GetAssessmentResponse);
+  // StartAssessment begins a candidate's attempt on an assessment.
+  rpc StartAssessment(StartAssessmentRequest) returns (StartAssessmentResponse);
+  // SubmitAssessment finalises a candidate's submission.
+  rpc SubmitAssessment(SubmitAssessmentRequest) returns (SubmitAssessmentResponse);
+  // GetSubmission returns a single submission by ID.
+  rpc GetSubmission(GetSubmissionRequest) returns (GetSubmissionResponse);
+  // ListMySubmissions returns a candidate's own paginated submissions.
+  rpc ListMySubmissions(ListMySubmissionsRequest) returns (ListMySubmissionsResponse);
+}
+
+// AssessmentCategory classifies the type of engineering simulation.
+enum AssessmentCategory {
+  // ASSESSMENT_CATEGORY_UNSPECIFIED is the default zero value.
+  ASSESSMENT_CATEGORY_UNSPECIFIED = 0;
+  // ASSESSMENT_CATEGORY_INCIDENT_SIMULATION presents a real-world outage scenario.
+  ASSESSMENT_CATEGORY_INCIDENT_SIMULATION = 1;
+  // ASSESSMENT_CATEGORY_ARCHITECTURE_REVIEW asks the candidate to evaluate an existing design.
+  ASSESSMENT_CATEGORY_ARCHITECTURE_REVIEW = 2;
+  // ASSESSMENT_CATEGORY_CODE_REVIEW provides a pull request for review.
+  ASSESSMENT_CATEGORY_CODE_REVIEW = 3;
+  // ASSESSMENT_CATEGORY_FEATURE_DESIGN asks the candidate to design a new feature.
+  ASSESSMENT_CATEGORY_FEATURE_DESIGN = 4;
+  // ASSESSMENT_CATEGORY_PRODUCTION_DEBUGGING presents live-style debugging artifacts.
+  ASSESSMENT_CATEGORY_PRODUCTION_DEBUGGING = 5;
+  // ASSESSMENT_CATEGORY_DATABASE_OPTIMIZATION focuses on query tuning and schema work.
+  ASSESSMENT_CATEGORY_DATABASE_OPTIMIZATION = 6;
+  // ASSESSMENT_CATEGORY_SECURITY_INVESTIGATION asks the candidate to find and remediate vulnerabilities.
+  ASSESSMENT_CATEGORY_SECURITY_INVESTIGATION = 7;
+  // ASSESSMENT_CATEGORY_PERFORMANCE_INVESTIGATION focuses on profiling and optimisation.
+  ASSESSMENT_CATEGORY_PERFORMANCE_INVESTIGATION = 8;
+  // ASSESSMENT_CATEGORY_RELIABILITY_ENGINEERING covers SLOs, alerting, and capacity planning.
+  ASSESSMENT_CATEGORY_RELIABILITY_ENGINEERING = 9;
+}
+
+// SubmissionType enumerates the accepted response formats for a task.
+enum SubmissionType {
+  // SUBMISSION_TYPE_UNSPECIFIED is the default zero value.
+  SUBMISSION_TYPE_UNSPECIFIED = 0;
+  // SUBMISSION_TYPE_TEXT accepts a plain-text response.
+  SUBMISSION_TYPE_TEXT = 1;
+  // SUBMISSION_TYPE_MARKDOWN accepts a Markdown-formatted response.
+  SUBMISSION_TYPE_MARKDOWN = 2;
+  // SUBMISSION_TYPE_SQL accepts one or more SQL statements.
+  SUBMISSION_TYPE_SQL = 3;
+  // SUBMISSION_TYPE_CODE accepts code in any language.
+  SUBMISSION_TYPE_CODE = 4;
+  // SUBMISSION_TYPE_ARCHITECTURE_DOCUMENT accepts a structured architecture write-up.
+  SUBMISSION_TYPE_ARCHITECTURE_DOCUMENT = 5;
+}
+
+// SubmissionStatus tracks the lifecycle of a candidate submission.
+enum SubmissionStatus {
+  // SUBMISSION_STATUS_UNSPECIFIED is the default zero value.
+  SUBMISSION_STATUS_UNSPECIFIED = 0;
+  // SUBMISSION_STATUS_IN_PROGRESS means the candidate has started but not yet submitted.
+  SUBMISSION_STATUS_IN_PROGRESS = 1;
+  // SUBMISSION_STATUS_SUBMITTED means the candidate finalised their response.
+  SUBMISSION_STATUS_SUBMITTED = 2;
+  // SUBMISSION_STATUS_EVALUATING means the AI scorer is processing the submission.
+  SUBMISSION_STATUS_EVALUATING = 3;
+  // SUBMISSION_STATUS_EVALUATED means scoring is complete and scores are available.
+  SUBMISSION_STATUS_EVALUATED = 4;
+  // SUBMISSION_STATUS_FAILED means evaluation failed; the submission may be re-queued.
+  SUBMISSION_STATUS_FAILED = 5;
+}
+
+// ResourceType classifies assessment reference material.
+enum ResourceType {
+  // RESOURCE_TYPE_UNSPECIFIED is the default zero value.
+  RESOURCE_TYPE_UNSPECIFIED = 0;
+  // RESOURCE_TYPE_LOGS is a log file or log snippet.
+  RESOURCE_TYPE_LOGS = 1;
+  // RESOURCE_TYPE_METRICS is a metrics export or dashboard screenshot.
+  RESOURCE_TYPE_METRICS = 2;
+  // RESOURCE_TYPE_TRACES is distributed trace data.
+  RESOURCE_TYPE_TRACES = 3;
+  // RESOURCE_TYPE_DATABASE_SCHEMA is a SQL schema definition.
+  RESOURCE_TYPE_DATABASE_SCHEMA = 4;
+  // RESOURCE_TYPE_SOURCE_CODE is source code or a code diff.
+  RESOURCE_TYPE_SOURCE_CODE = 5;
+  // RESOURCE_TYPE_ARCHITECTURE_DIAGRAM is a diagram (URL or embedded SVG).
+  RESOURCE_TYPE_ARCHITECTURE_DIAGRAM = 6;
+  // RESOURCE_TYPE_INCIDENT_TIMELINE is a chronological incident summary.
+  RESOURCE_TYPE_INCIDENT_TIMELINE = 7;
+  // RESOURCE_TYPE_SUPPORT_TICKET is a customer support conversation.
+  RESOURCE_TYPE_SUPPORT_TICKET = 8;
+}
+
+// Assessment is the root entity for an engineering simulation.
+message Assessment {
+  // id is the UUID of the assessment.
+  string id = 1;
+  // title is the human-readable name of the assessment.
+  string title = 2;
+  // description explains the scenario or context for the candidate.
+  string description = 3;
+  // difficulty is a 1–10 integer where 1 is trivial and 10 is production-scale failure.
+  int32 difficulty = 4;
+  // duration_minutes is the expected time to complete in minutes.
+  int32 duration_minutes = 5;
+  // category classifies the simulation type.
+  AssessmentCategory category = 6;
+  // capability_dimensions lists which capabilities this assessment measures.
+  repeated skills.common.v1.CapabilityDimension capability_dimensions = 7;
+  // tasks are the individual steps the candidate must complete.
+  repeated Task tasks = 8;
+  // resources are reference materials provided to the candidate.
+  repeated Resource resources = 9;
+  // created_at is when the assessment was authored.
+  google.protobuf.Timestamp created_at = 10;
+}
+
+// Task is a single step within an assessment the candidate must respond to.
+message Task {
+  // id is the UUID of the task.
+  string id = 1;
+  // assessment_id is the UUID of the parent assessment.
+  string assessment_id = 2;
+  // description is the prompt or question for the candidate.
+  string description = 3;
+  // order determines display sequence (1-based).
+  int32 order = 4;
+  // submission_type specifies the accepted response format.
+  SubmissionType submission_type = 5;
+}
+
+// Resource is reference material attached to an assessment.
+message Resource {
+  // id is the UUID of the resource.
+  string id = 1;
+  // assessment_id is the UUID of the parent assessment.
+  string assessment_id = 2;
+  // name is the human-readable label shown to the candidate.
+  string name = 3;
+  // type classifies the resource content.
+  ResourceType type = 4;
+  // content contains the raw text content (for inline resources).
+  string content = 5;
+}
+
+// TaskSubmission is the candidate's response to a single task.
+message TaskSubmission {
+  // task_id is the UUID of the task being answered.
+  string task_id = 1;
+  // content is the candidate's response.
+  string content = 2;
+  // submission_type mirrors the task's accepted format.
+  SubmissionType submission_type = 3;
+}
+
+// Submission represents a candidate's attempt at an assessment.
+message Submission {
+  // id is the UUID of the submission.
+  string id = 1;
+  // assessment_id is the UUID of the assessment attempted.
+  string assessment_id = 2;
+  // candidate_id is the UUID of the submitting candidate.
+  string candidate_id = 3;
+  // status is the current lifecycle state.
+  SubmissionStatus status = 4;
+  // task_submissions contains one entry per task.
+  repeated TaskSubmission task_submissions = 5;
+  // started_at is when the candidate began the assessment.
+  google.protobuf.Timestamp started_at = 6;
+  // submitted_at is when the candidate finalised their response.
+  google.protobuf.Timestamp submitted_at = 7;
+}
+
+// ListAssessmentsRequest paginates the assessment catalogue.
+message ListAssessmentsRequest {
+  // page controls pagination.
+  skills.common.v1.PageRequest page = 1;
+  // category filters to a specific assessment type. Zero value returns all.
+  AssessmentCategory category = 2;
+  // min_difficulty filters to assessments at or above this difficulty (1–10).
+  int32 min_difficulty = 3;
+  // max_difficulty filters to assessments at or below this difficulty (1–10).
+  int32 max_difficulty = 4;
+}
+
+// ListAssessmentsResponse contains a paginated list of assessments.
+message ListAssessmentsResponse {
+  // assessments is the list of matching assessments (without tasks and resources for brevity).
+  repeated Assessment assessments = 1;
+  // page contains pagination metadata.
+  skills.common.v1.PageResponse page = 2;
+}
+
+// GetAssessmentRequest fetches a single assessment by ID.
+message GetAssessmentRequest {
+  // assessment_id is the UUID of the assessment to fetch.
+  string assessment_id = 1;
+}
+
+// GetAssessmentResponse contains the full assessment with tasks and resources.
+message GetAssessmentResponse {
+  // assessment is the requested assessment with all tasks and resources.
+  Assessment assessment = 1;
+}
+
+// StartAssessmentRequest begins a candidate's attempt.
+message StartAssessmentRequest {
+  // assessment_id is the UUID of the assessment to start.
+  string assessment_id = 1;
+  // candidate_id is the UUID of the candidate starting the assessment.
+  string candidate_id = 2;
+}
+
+// StartAssessmentResponse contains the new in-progress submission.
+message StartAssessmentResponse {
+  // submission is the newly created in-progress submission.
+  Submission submission = 1;
+}
+
+// SubmitAssessmentRequest finalises a candidate's submission.
+message SubmitAssessmentRequest {
+  // submission_id is the UUID of the submission to finalise.
+  string submission_id = 1;
+  // candidate_id is the UUID of the submitting candidate.
+  string candidate_id = 2;
+  // task_submissions contains the candidate's responses to each task.
+  repeated TaskSubmission task_submissions = 3;
+}
+
+// SubmitAssessmentResponse confirms the submission was accepted.
+message SubmitAssessmentResponse {
+  // submission is the finalised submission with SUBMITTED status.
+  Submission submission = 1;
+}
+
+// GetSubmissionRequest fetches a submission by ID.
+message GetSubmissionRequest {
+  // submission_id is the UUID of the submission to fetch.
+  string submission_id = 1;
+}
+
+// GetSubmissionResponse contains the requested submission.
+message GetSubmissionResponse {
+  // submission is the requested submission.
+  Submission submission = 1;
+}
+
+// ListMySubmissionsRequest paginates the authenticated candidate's submissions.
+message ListMySubmissionsRequest {
+  // candidate_id is the UUID of the candidate.
+  string candidate_id = 1;
+  // page controls pagination.
+  skills.common.v1.PageRequest page = 2;
+}
+
+// ListMySubmissionsResponse contains a paginated list of the candidate's submissions.
+message ListMySubmissionsResponse {
+  // submissions is the ordered list of submissions.
+  repeated Submission submissions = 1;
+  // page contains pagination metadata.
+  skills.common.v1.PageResponse page = 2;
+}
+
+// AssessmentStartedEvent is published when a candidate begins an assessment.
+message AssessmentStartedEvent {
+  // submission_id is the UUID of the new submission.
+  string submission_id = 1;
+  // candidate_id is the UUID of the candidate.
+  string candidate_id = 2;
+  // assessment_id is the UUID of the assessment.
+  string assessment_id = 3;
+  // occurred_at is the time the submission was created.
+  google.protobuf.Timestamp occurred_at = 4;
+}
+
+// AssessmentSubmittedEvent is published when a candidate finalises a submission.
+message AssessmentSubmittedEvent {
+  // submission_id is the UUID of the finalised submission.
+  string submission_id = 1;
+  // candidate_id is the UUID of the candidate.
+  string candidate_id = 2;
+  // assessment_id is the UUID of the assessment.
+  string assessment_id = 3;
+  // occurred_at is the time of submission.
+  google.protobuf.Timestamp occurred_at = 4;
+}

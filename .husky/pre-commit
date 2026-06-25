@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+set -e
+
+echo "▶ Biome lint..."
+pnpm lint
+
+echo "▶ Go vet..."
+go vet github.com/skills-first/platform/services/... github.com/skills-first/platform/pkg/...
+
+echo "▶ Go tests..."
+go test github.com/skills-first/platform/services/... github.com/skills-first/platform/pkg/... -count=1
+
+echo "✓ All checks passed."

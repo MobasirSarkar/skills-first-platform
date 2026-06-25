@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS shortlists;
+DROP TABLE IF EXISTS job_requirements;
+DROP TABLE IF EXISTS jobs;
+DROP TABLE IF EXISTS companies;

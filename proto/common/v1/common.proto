@@ -1,0 +1,80 @@
+// Package skills.common.v1 contains shared types used across all services.
+syntax = "proto3";
+
+package skills.common.v1;
+
+option go_package = "github.com/skills-first/platform/gen/proto/go/common/v1;commonv1";
+
+// PageRequest specifies pagination parameters for list RPCs.
+message PageRequest {
+  // page is the 1-based page number. Must be >= 1.
+  int32 page = 1;
+  // page_size is the number of items per page. Clamped to 1–100 server-side.
+  int32 page_size = 2;
+}
+
+// PageResponse carries pagination metadata returned alongside list results.
+message PageResponse {
+  // total is the total count of items across all pages.
+  int64 total = 1;
+  // page is the current 1-based page number.
+  int32 page = 2;
+  // page_size is the number of items per page in this response.
+  int32 page_size = 3;
+  // total_pages is the number of pages given the total and page_size.
+  int32 total_pages = 4;
+}
+
+// SortDirection specifies the ordering direction for list results.
+enum SortDirection {
+  // SORT_DIRECTION_UNSPECIFIED defaults to ascending.
+  SORT_DIRECTION_UNSPECIFIED = 0;
+  // SORT_DIRECTION_ASC orders results smallest-first or A-to-Z.
+  SORT_DIRECTION_ASC = 1;
+  // SORT_DIRECTION_DESC orders results largest-first or Z-to-A.
+  SORT_DIRECTION_DESC = 2;
+}
+
+// CapabilityDimension enumerates all measurable engineering capability dimensions.
+enum CapabilityDimension {
+  // CAPABILITY_DIMENSION_UNSPECIFIED is the default zero value.
+  CAPABILITY_DIMENSION_UNSPECIFIED = 0;
+  // CAPABILITY_DIMENSION_PROBLEM_SOLVING measures decomposition, hypothesis generation, and root cause identification.
+  CAPABILITY_DIMENSION_PROBLEM_SOLVING = 1;
+  // CAPABILITY_DIMENSION_DEBUGGING measures investigation process, log analysis, and tracing.
+  CAPABILITY_DIMENSION_DEBUGGING = 2;
+  // CAPABILITY_DIMENSION_API_DESIGN measures resource modeling, versioning, and error handling.
+  CAPABILITY_DIMENSION_API_DESIGN = 3;
+  // CAPABILITY_DIMENSION_DATABASE_ENGINEERING measures schema design, query optimization, and indexing.
+  CAPABILITY_DIMENSION_DATABASE_ENGINEERING = 4;
+  // CAPABILITY_DIMENSION_SYSTEM_DESIGN measures scalability, availability, and cost awareness.
+  CAPABILITY_DIMENSION_SYSTEM_DESIGN = 5;
+  // CAPABILITY_DIMENSION_DISTRIBUTED_SYSTEMS measures event-driven design, consistency tradeoffs, and failure handling.
+  CAPABILITY_DIMENSION_DISTRIBUTED_SYSTEMS = 6;
+  // CAPABILITY_DIMENSION_RELIABILITY_ENGINEERING measures monitoring, alerting, and incident response.
+  CAPABILITY_DIMENSION_RELIABILITY_ENGINEERING = 7;
+  // CAPABILITY_DIMENSION_SECURITY measures authentication, authorization, and secrets management.
+  CAPABILITY_DIMENSION_SECURITY = 8;
+  // CAPABILITY_DIMENSION_CODE_QUALITY measures readability, maintainability, and simplicity.
+  CAPABILITY_DIMENSION_CODE_QUALITY = 9;
+  // CAPABILITY_DIMENSION_TESTING measures unit testing, integration testing, and edge-case thinking.
+  CAPABILITY_DIMENSION_TESTING = 10;
+  // CAPABILITY_DIMENSION_COMMUNICATION measures technical writing, tradeoff explanations, and incident communication.
+  CAPABILITY_DIMENSION_COMMUNICATION = 11;
+  // CAPABILITY_DIMENSION_DELIVERY measures ability to ship working software reliably and on time.
+  CAPABILITY_DIMENSION_DELIVERY = 12;
+}
+
+// CapabilityConfidence represents how much evidence backs a capability score.
+enum CapabilityConfidence {
+  // CAPABILITY_CONFIDENCE_UNSPECIFIED is the default zero value.
+  CAPABILITY_CONFIDENCE_UNSPECIFIED = 0;
+  // CAPABILITY_CONFIDENCE_LOW means fewer than 2 assessments have been completed.
+  CAPABILITY_CONFIDENCE_LOW = 1;
+  // CAPABILITY_CONFIDENCE_MEDIUM means 2–4 assessments have been completed.
+  CAPABILITY_CONFIDENCE_MEDIUM = 2;
+  // CAPABILITY_CONFIDENCE_HIGH means 5–14 assessments have been completed.
+  CAPABILITY_CONFIDENCE_HIGH = 3;
+  // CAPABILITY_CONFIDENCE_VERIFIED means 15+ assessments and/or live validation.
+  CAPABILITY_CONFIDENCE_VERIFIED = 4;
+}
