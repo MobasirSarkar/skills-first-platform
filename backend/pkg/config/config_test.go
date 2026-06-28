@@ -19,7 +19,7 @@ func TestLoad_Defaults(t *testing.T) {
 	assert.Equal(t, "nats://localhost:4222", cfg.NATSUrl)
 	assert.Equal(t, 15*time.Minute, cfg.JWTExpiry)
 	assert.Equal(t, 168*time.Hour, cfg.JWTRefreshTTL)
-	assert.Equal(t, "anthropic", cfg.LLMProvider)
+	assert.Equal(t, "mock", cfg.LLMProvider)
 	assert.Equal(t, "claude-sonnet-4-6", cfg.LLMModel)
 	assert.True(t, cfg.Development)
 }
