@@ -14,8 +14,7 @@ plugins:
     opt:
       - paths=source_relative
   - remote: buf.build/bufbuild/es
-    out: packages/api/src
+    out: frontend/packages/api/src
     opt:
       - target=ts
-      - import_extension=.js
-
+      - import_extension=none

@@ -1,201 +1,201 @@
-// Package skills.candidate.v1 defines the CandidateService for candidate profiles and capability scores.
-syntax = "proto3";
+﻿syntax = "proto3";
 
+// CandidateService manages candidate profiles and capability scores.
 package skills.candidate.v1;
 
-import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
+import "common/v1/common.proto";
 
 option go_package = "github.com/skills-first/platform/gen/proto/go/candidate/v1;candidatev1";
 
-// CandidateService manages candidate profiles and capability profiles.
-service CandidateService {
-  // CreateCandidate provisions a candidate profile for a newly registered user.
-  rpc CreateCandidate(CreateCandidateRequest) returns (CreateCandidateResponse);
-  // GetCandidate returns the candidate profile for the given candidate ID.
-  rpc GetCandidate(GetCandidateRequest) returns (GetCandidateResponse);
-  // UpdateCandidate updates editable fields on a candidate profile.
-  rpc UpdateCandidate(UpdateCandidateRequest) returns (UpdateCandidateResponse);
-  // GetCapabilityProfile returns the full capability scores for a candidate.
-  rpc GetCapabilityProfile(GetCapabilityProfileRequest) returns (GetCapabilityProfileResponse);
-  // ListSubmissionHistory returns a paginated list of past assessment submissions.
-  rpc ListSubmissionHistory(ListSubmissionHistoryRequest) returns (ListSubmissionHistoryResponse);
-  // UpdateCapabilityScores is called by the scoring-service to write new scores.
-  rpc UpdateCapabilityScores(UpdateCapabilityScoresRequest) returns (UpdateCapabilityScoresResponse);
+// CandidateCreatedEvent is published when a new candidate profile is created.
+message CandidateCreatedEvent {
+  // candidate_id is the new candidate's UUID.
+  string candidate_id = 1;
+  // occurred_at is when the profile was created.
+  google.protobuf.Timestamp occurred_at = 2;
 }
 
-// Candidate represents a job-seeker's profile on the platform.
+// CapabilityUpdatedEvent is published when a candidate's capability profile is recalculated.
+message CapabilityUpdatedEvent {
+  // candidate_id is the updated candidate's UUID.
+  string candidate_id = 1;
+  // overall_score is the new weighted average score (0-100).
+  int32 overall_score = 2;
+  // occurred_at is when the update happened.
+  google.protobuf.Timestamp occurred_at = 3;
+}
+
+// Candidate is a job-seeker's profile.
 message Candidate {
-  // id is the UUID of the candidate (equal to the user's UUID from identity-service).
+  // id is the user UUID (shared with identity-service).
   string id = 1;
-  // full_name is the candidate's display name.
+  // full_name is the display name.
   string full_name = 2;
-  // email is the candidate's verified email address.
+  // email is the contact address.
   string email = 3;
-  // bio is an optional free-text self-description.
+  // bio is a short self-description.
   string bio = 4;
-  // location is an optional city/country string.
+  // location is the candidate's city/region.
   string location = 5;
-  // created_at is the time the candidate profile was created.
+  // created_at is when the profile was created.
   google.protobuf.Timestamp created_at = 6;
-  // updated_at is the time the candidate profile was last modified.
+  // updated_at is when the profile was last modified.
   google.protobuf.Timestamp updated_at = 7;
 }
 
-// CapabilityScore holds the score and evidence for a single capability dimension.
+// CapabilityScore is the aggregated score for one dimension.
 message CapabilityScore {
-  // dimension identifies which capability this score belongs to.
+  // dimension identifies the capability.
   skills.common.v1.CapabilityDimension dimension = 1;
-  // score is a 0–100 integer representing capability strength.
+  // score is the weighted average (0-100).
   int32 score = 2;
-  // confidence reflects how much evidence backs this score.
+  // confidence reflects statistical confidence based on evidence count.
   skills.common.v1.CapabilityConfidence confidence = 3;
-  // evidence_count is the number of assessments contributing to this score.
+  // evidence_count is the number of evaluations contributing to this score.
   int32 evidence_count = 4;
-  // last_evaluated_at is the time this score was last updated.
+  // last_evaluated_at is when this score was last recalculated.
   google.protobuf.Timestamp last_evaluated_at = 5;
 }
 
-// CapabilityProfile aggregates all dimension scores for a candidate.
+// CapabilityProfile is a candidate's aggregated engineering capability.
 message CapabilityProfile {
-  // candidate_id is the UUID of the candidate this profile belongs to.
+  // candidate_id is the owning candidate.
   string candidate_id = 1;
-  // scores contains one entry per evaluated dimension.
+  // scores are the per-dimension aggregated scores.
   repeated CapabilityScore scores = 2;
-  // overall_score is a weighted aggregate of all dimension scores.
+  // overall_score is the weighted average across all dimensions (0-100).
   int32 overall_score = 3;
-  // overall_confidence reflects the confidence in the overall_score.
+  // overall_confidence reflects aggregate statistical confidence.
   skills.common.v1.CapabilityConfidence overall_confidence = 4;
-  // last_evaluated_at is the most recent time any dimension score was updated.
+  // last_evaluated_at is when the profile was last recalculated.
   google.protobuf.Timestamp last_evaluated_at = 5;
 }
 
 // SubmissionSummary is a lightweight view of a past assessment submission.
 message SubmissionSummary {
-  // id is the UUID of the submission.
+  // id is the submission UUID.
   string id = 1;
-  // assessment_id is the UUID of the assessment.
+  // assessment_id is the parent assessment.
   string assessment_id = 2;
-  // assessment_title is the human-readable title of the assessment.
+  // assessment_title is the assessment name.
   string assessment_title = 3;
-  // overall_score is the score awarded for this submission.
+  // overall_score is the evaluation result (0-100).
   int32 overall_score = 4;
-  // submitted_at is the time the candidate submitted.
+  // submitted_at is when the submission was finalised.
   google.protobuf.Timestamp submitted_at = 5;
 }
 
-// CreateCandidateRequest provisions a new candidate profile.
+// DimensionScoreUpdate carries a new score for one dimension (used internally).
+message DimensionScoreUpdate {
+  // dimension identifies the capability.
+  skills.common.v1.CapabilityDimension dimension = 1;
+  // score is 0-100.
+  int32 score = 2;
+  // confidence reflects statistical confidence.
+  skills.common.v1.CapabilityConfidence confidence = 3;
+}
+
+// CreateCandidateRequest creates a candidate profile (internal, called by identity-service).
 message CreateCandidateRequest {
-  // user_id is the UUID from the identity-service for the candidate being created.
+  // user_id is the identity-service UUID for the new user.
   string user_id = 1;
-  // full_name is the candidate's display name.
+  // full_name is the display name.
   string full_name = 2;
   // email is the candidate's email address.
   string email = 3;
 }
 
-// CreateCandidateResponse contains the newly created candidate profile.
+// CreateCandidateResponse returns the created profile.
 message CreateCandidateResponse {
-  // candidate is the newly created profile.
+  // candidate is the created record.
   Candidate candidate = 1;
 }
 
-// GetCandidateRequest fetches a candidate profile by ID.
+// GetCandidateRequest fetches a candidate profile.
 message GetCandidateRequest {
-  // candidate_id is the UUID of the candidate to fetch.
+  // candidate_id is the candidate UUID.
   string candidate_id = 1;
 }
 
-// GetCandidateResponse contains the requested candidate profile.
+// GetCandidateResponse returns the candidate profile.
 message GetCandidateResponse {
   // candidate is the requested profile.
   Candidate candidate = 1;
 }
 
-// UpdateCandidateRequest contains fields that may be updated by the candidate.
+// UpdateCandidateRequest updates editable fields on a candidate profile.
 message UpdateCandidateRequest {
-  // candidate_id is the UUID of the candidate to update.
+  // candidate_id is the candidate to update.
   string candidate_id = 1;
-  // bio is the updated free-text self-description. Empty string = clear.
+  // bio replaces the existing bio.
   string bio = 2;
-  // location is the updated location string. Empty string = clear.
+  // location replaces the existing location.
   string location = 3;
 }
 
-// UpdateCandidateResponse contains the updated candidate profile.
+// UpdateCandidateResponse returns the updated profile.
 message UpdateCandidateResponse {
-  // candidate is the updated profile.
+  // candidate is the updated record.
   Candidate candidate = 1;
 }
 
-// GetCapabilityProfileRequest fetches the full capability profile for a candidate.
+// GetCapabilityProfileRequest fetches a candidate's capability profile.
 message GetCapabilityProfileRequest {
-  // candidate_id is the UUID of the candidate.
+  // candidate_id is the candidate UUID.
   string candidate_id = 1;
 }
 
-// GetCapabilityProfileResponse contains the candidate's capability profile.
+// GetCapabilityProfileResponse returns the capability profile.
 message GetCapabilityProfileResponse {
-  // profile is the candidate's full capability profile.
+  // profile is the aggregated capability profile.
   CapabilityProfile profile = 1;
 }
 
-// ListSubmissionHistoryRequest paginates a candidate's past submissions.
-message ListSubmissionHistoryRequest {
-  // candidate_id is the UUID of the candidate.
-  string candidate_id = 1;
-  // page controls pagination.
-  skills.common.v1.PageRequest page = 2;
-}
-
-// ListSubmissionHistoryResponse contains a paginated list of past submissions.
-message ListSubmissionHistoryResponse {
-  // submissions is the ordered list of submission summaries.
-  repeated SubmissionSummary submissions = 1;
-  // page contains pagination metadata.
-  skills.common.v1.PageResponse page = 2;
-}
-
-// DimensionScoreUpdate carries a new score for a single capability dimension.
-message DimensionScoreUpdate {
-  // dimension is the capability dimension being updated.
-  skills.common.v1.CapabilityDimension dimension = 1;
-  // score is the new 0–100 score.
-  int32 score = 2;
-  // confidence is the updated confidence level.
-  skills.common.v1.CapabilityConfidence confidence = 3;
-}
-
-// UpdateCapabilityScoresRequest is sent by the scoring-service after an evaluation.
+// UpdateCapabilityScoresRequest merges new dimension scores (internal, called by scoring-service).
 message UpdateCapabilityScoresRequest {
-  // candidate_id is the UUID of the candidate whose scores are being updated.
+  // candidate_id is the candidate to update.
   string candidate_id = 1;
-  // submission_id is the UUID of the submission that produced these scores.
+  // submission_id is the evaluated submission.
   string submission_id = 2;
-  // scores contains one entry per evaluated dimension.
+  // scores are the new dimension scores from a completed evaluation.
   repeated DimensionScoreUpdate scores = 3;
 }
 
-// UpdateCapabilityScoresResponse is returned after scores are persisted.
+// UpdateCapabilityScoresResponse returns the updated capability profile.
 message UpdateCapabilityScoresResponse {
-  // profile is the candidate's updated capability profile.
+  // profile is the recalculated capability profile.
   CapabilityProfile profile = 1;
 }
 
-// CandidateCreatedEvent is published when a candidate profile is provisioned.
-message CandidateCreatedEvent {
-  // candidate_id is the UUID of the new candidate.
+// ListSubmissionHistoryRequest lists a candidate's past submissions.
+message ListSubmissionHistoryRequest {
+  // candidate_id is the candidate whose history to fetch.
   string candidate_id = 1;
-  // occurred_at is the time the profile was created.
-  google.protobuf.Timestamp occurred_at = 2;
+  // page carries pagination parameters.
+  skills.common.v1.PageRequest page = 2;
 }
 
-// CapabilityUpdatedEvent is published when a candidate's capability scores change.
-message CapabilityUpdatedEvent {
-  // candidate_id is the UUID of the candidate.
-  string candidate_id = 1;
-  // overall_score is the updated aggregate score.
-  int32 overall_score = 2;
-  // occurred_at is the time of the update.
-  google.protobuf.Timestamp occurred_at = 3;
+// ListSubmissionHistoryResponse returns a page of submission summaries.
+message ListSubmissionHistoryResponse {
+  // submissions is the current page.
+  repeated SubmissionSummary submissions = 1;
+  // page is the pagination metadata.
+  skills.common.v1.PageResponse page = 2;
+}
+
+// CandidateService manages candidate profiles and aggregated capability scores.
+service CandidateService {
+  // CreateCandidate creates a profile for a newly registered candidate (internal).
+  rpc CreateCandidate(CreateCandidateRequest) returns (CreateCandidateResponse);
+  // GetCandidate returns a candidate profile by ID.
+  rpc GetCandidate(GetCandidateRequest) returns (GetCandidateResponse);
+  // UpdateCandidate updates editable fields on the candidate profile.
+  rpc UpdateCandidate(UpdateCandidateRequest) returns (UpdateCandidateResponse);
+  // GetCapabilityProfile returns a candidate's aggregated capability profile.
+  rpc GetCapabilityProfile(GetCapabilityProfileRequest) returns (GetCapabilityProfileResponse);
+  // UpdateCapabilityScores merges new dimension scores into the profile (internal).
+  rpc UpdateCapabilityScores(UpdateCapabilityScoresRequest) returns (UpdateCapabilityScoresResponse);
+  // ListSubmissionHistory returns a paginated submission history for a candidate.
+  rpc ListSubmissionHistory(ListSubmissionHistoryRequest) returns (ListSubmissionHistoryResponse);
 }

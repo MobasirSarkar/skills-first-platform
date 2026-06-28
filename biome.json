@@ -100,7 +100,7 @@
       ".turbo",
       "dist",
       "build",
-      "packages/api/src/**",
+      "frontend/packages/api/src/**",
       "gen/**",
       "**/*.gen.ts",
       "**/*.pb.ts",

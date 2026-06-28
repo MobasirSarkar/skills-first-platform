@@ -29,35 +29,36 @@ Run: `pnpm lint` · `pnpm lint:fix`.
 
 ```
 proto/               Protobuf contracts (source of truth for APIs + events)
-gen/proto/go/        Generated Go stubs (buf generate → do not edit)
-packages/api/src/    Generated TS clients (buf generate → do not edit)
+gen/proto/go/                Generated Go stubs (buf generate → do not edit)
+frontend/packages/api/src/   Generated TS clients (buf generate → do not edit)
 
-services/
-  identity-service/  Auth: register, login, JWT, refresh, roles
-  candidate-service/ Candidate profile + capability profile + history
-  assessment-service/ Assessments, tasks, resources, submissions
-  scoring-service/   AI evaluation + capability engine + NATS worker
-  recruiter-service/ Companies, jobs, candidate discovery
-  notification-service/ Email, push, webhooks
+backend/
+  services/
+    identity-service/  Auth: register, login, JWT, refresh, roles, sessions
+    candidate-service/ Candidate profile + capability profile + history
+    assessment-service/ Assessments, tasks, resources, submissions
+    scoring-service/   AI evaluation + capability engine + NATS worker
+    recruiter-service/ Companies, jobs, candidate discovery
+    notification-service/ Email, push, webhooks
+  pkg/
+    logger/            zap + context-bound logger (FromContext / IntoContext)
+    telemetry/         OpenTelemetry setup (traces + metrics)
+    config/            env/config loading + validation (viper)
+    database/          pgx pool + golang-migrate runner
+    nats/              JetStream publisher/consumer helpers
+    redis/             Redis client — session store + API cache
+    llm/               Universal LLM Provider abstraction + adapters
+    interceptor/       Connect interceptors: auth, logging, recovery, otel
+    apperr/            Typed domain errors ↔ Connect error codes
 
-pkg/
-  logger/            zap + context-bound logger (FromContext / IntoContext)
-  telemetry/         OpenTelemetry setup (traces + metrics)
-  config/            env/config loading + validation (viper)
-  database/          pgx pool + golang-migrate runner
-  nats/              JetStream publisher/consumer helpers
-  llm/               Universal LLM Provider abstraction + adapters
-  interceptor/       Connect interceptors: auth, logging, recovery, otel
-  apperr/            Typed domain errors ↔ Connect error codes
-
-apps/web/            Next.js 16 — candidate + recruiter app
-apps/admin/          Admin console
-
-packages/
-  ui/                Shared React component library (design system)
-  config/            tsconfig presets + Tailwind token preset
-  schemas/           Shared Zod schemas for non-proto boundaries
-  api/               Generated TypeScript clients (connect-es)
+frontend/
+  apps/web/            Next.js 16 — candidate + recruiter app
+  apps/admin/          Admin console
+  packages/
+    ui/                Shared React component library (design system)
+    config/            tsconfig presets + Tailwind token preset
+    schemas/           Shared Zod schemas for non-proto boundaries
+    api/               Generated TypeScript clients (connect-es)
 
 infra/
   compose/           docker-compose.yml — full local stack

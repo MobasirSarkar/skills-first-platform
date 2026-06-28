@@ -2,11 +2,11 @@ go 1.26
 
 use (
 	./gen/proto/go
-	./pkg
-	./services/assessment-service
-	./services/candidate-service
-	./services/identity-service
-	./services/notification-service
-	./services/recruiter-service
-	./services/scoring-service
+	./backend/pkg
+	./backend/services/assessment-service
+	./backend/services/candidate-service
+	./backend/services/identity-service
+	./backend/services/notification-service
+	./backend/services/recruiter-service
+	./backend/services/scoring-service
 )

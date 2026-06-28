@@ -1,158 +1,158 @@
-// Package skills.notification.v1 defines the NotificationService for cross-channel notifications.
-syntax = "proto3";
+﻿syntax = "proto3";
 
+// NotificationService manages in-app notifications and user preferences.
 package skills.notification.v1;
 
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/skills-first/platform/gen/proto/go/notification/v1;notificationv1";
 
-// NotificationService delivers notifications and manages per-user delivery preferences.
-service NotificationService {
-  // SendNotification dispatches a notification to a user (internal use by other services).
-  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
-  // GetPreferences returns the notification preferences for a user.
-  rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
-  // UpdatePreferences updates the notification preferences for a user.
-  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse);
-  // ListNotifications returns a user's paginated notification history.
-  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
-  // MarkRead marks one or more notifications as read.
-  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
-}
-
-// NotificationType classifies the trigger event for a notification.
+// NotificationType classifies the event that triggered the notification.
 enum NotificationType {
-  // NOTIFICATION_TYPE_UNSPECIFIED is the default zero value.
+  // NOTIFICATION_TYPE_UNSPECIFIED is the zero value.
   NOTIFICATION_TYPE_UNSPECIFIED = 0;
-  // NOTIFICATION_TYPE_EVALUATION_COMPLETED fires when AI scoring finishes for a submission.
+  // NOTIFICATION_TYPE_EVALUATION_COMPLETED means a submission was scored.
   NOTIFICATION_TYPE_EVALUATION_COMPLETED = 1;
-  // NOTIFICATION_TYPE_CAPABILITY_UPDATED fires when a candidate's capability scores change.
+  // NOTIFICATION_TYPE_CAPABILITY_UPDATED means the capability profile changed.
   NOTIFICATION_TYPE_CAPABILITY_UPDATED = 2;
-  // NOTIFICATION_TYPE_SHORTLISTED fires when a recruiter shortlists a candidate.
-  NOTIFICATION_TYPE_SHORTLISTED = 3;
-  // NOTIFICATION_TYPE_WELCOME fires once on new account registration.
-  NOTIFICATION_TYPE_WELCOME = 4;
+  // NOTIFICATION_TYPE_ASSESSMENT_PUBLISHED means a new assessment is available.
+  NOTIFICATION_TYPE_ASSESSMENT_PUBLISHED = 3;
+  // NOTIFICATION_TYPE_SYSTEM is a platform-level announcement.
+  NOTIFICATION_TYPE_SYSTEM = 4;
 }
 
-// NotificationChannel enumerates the delivery channels supported.
+// NotificationChannel is the delivery mechanism for a notification.
 enum NotificationChannel {
-  // NOTIFICATION_CHANNEL_UNSPECIFIED is the default zero value.
+  // NOTIFICATION_CHANNEL_UNSPECIFIED is the zero value.
   NOTIFICATION_CHANNEL_UNSPECIFIED = 0;
-  // NOTIFICATION_CHANNEL_EMAIL sends the notification via email.
-  NOTIFICATION_CHANNEL_EMAIL = 1;
-  // NOTIFICATION_CHANNEL_IN_APP sends the notification to the in-app inbox.
-  NOTIFICATION_CHANNEL_IN_APP = 2;
+  // NOTIFICATION_CHANNEL_IN_APP is an in-app notification.
+  NOTIFICATION_CHANNEL_IN_APP = 1;
+  // NOTIFICATION_CHANNEL_EMAIL is an email notification.
+  NOTIFICATION_CHANNEL_EMAIL = 2;
 }
 
-// Notification is a single notification delivered to a user.
+// Notification is an in-app message for a user.
 message Notification {
-  // id is the UUID of the notification.
+  // id is a UUID.
   string id = 1;
-  // user_id is the UUID of the recipient.
+  // user_id is the recipient.
   string user_id = 2;
   // type classifies the triggering event.
   NotificationType type = 3;
-  // title is the short notification headline.
+  // title is the notification headline.
   string title = 4;
-  // body is the full notification message body.
+  // body is the notification detail.
   string body = 5;
-  // channel is the delivery channel used.
+  // channel is the delivery mechanism.
   NotificationChannel channel = 6;
-  // sent_at is the time the notification was dispatched.
+  // sent_at is when the notification was created.
   google.protobuf.Timestamp sent_at = 7;
-  // read_at is the time the user acknowledged the notification. Not set if unread.
+  // read_at is when the user marked it read (nil if unread).
   google.protobuf.Timestamp read_at = 8;
 }
 
-// NotificationPreferences controls how a user receives notifications.
+// NotificationPreferences controls which event types trigger notifications.
 message NotificationPreferences {
-  // user_id is the UUID of the user these preferences belong to.
+  // user_id is the owning user.
   string user_id = 1;
-  // email_enabled controls whether email notifications are sent.
+  // email_enabled controls email delivery.
   bool email_enabled = 2;
-  // in_app_enabled controls whether in-app notifications are delivered.
+  // in_app_enabled controls in-app delivery.
   bool in_app_enabled = 3;
-  // evaluation_notifications controls evaluation-completed notifications.
+  // evaluation_notifications enables evaluation result notifications.
   bool evaluation_notifications = 4;
-  // shortlist_notifications controls shortlisted-by-recruiter notifications.
+  // shortlist_notifications enables shortlist notifications.
   bool shortlist_notifications = 5;
 }
 
-// SendNotificationRequest dispatches a notification to a user.
+// SendNotificationRequest creates and dispatches a notification (internal).
 message SendNotificationRequest {
-  // user_id is the UUID of the notification recipient.
+  // user_id is the recipient.
   string user_id = 1;
-  // type is the triggering event type.
+  // type classifies the event.
   NotificationType type = 2;
   // title is the notification headline.
   string title = 3;
-  // body is the full notification body.
+  // body is the notification detail.
   string body = 4;
 }
 
-// SendNotificationResponse confirms the notification was dispatched.
+// SendNotificationResponse returns the created notification ID.
 message SendNotificationResponse {
-  // notification_id is the UUID of the created notification record.
+  // notification_id is the created notification UUID.
   string notification_id = 1;
 }
 
-// GetPreferencesRequest fetches preferences for a user.
+// GetPreferencesRequest fetches a user's notification preferences.
 message GetPreferencesRequest {
-  // user_id is the UUID of the user.
+  // user_id is the user whose preferences to fetch.
   string user_id = 1;
 }
 
-// GetPreferencesResponse contains the user's notification preferences.
+// GetPreferencesResponse returns the preferences.
 message GetPreferencesResponse {
-  // preferences is the user's current notification preferences.
+  // preferences are the user's current settings.
   NotificationPreferences preferences = 1;
 }
 
-// UpdatePreferencesRequest updates notification preferences for a user.
+// UpdatePreferencesRequest updates a user's notification preferences.
 message UpdatePreferencesRequest {
-  // preferences is the full preferences object (all fields replaced).
+  // preferences are the new settings.
   NotificationPreferences preferences = 1;
 }
 
-// UpdatePreferencesResponse contains the updated preferences.
+// UpdatePreferencesResponse confirms the update.
 message UpdatePreferencesResponse {
-  // preferences is the updated notification preferences.
+  // preferences are the updated settings.
   NotificationPreferences preferences = 1;
 }
 
-// ListNotificationsRequest paginates a user's notification history.
+// ListNotificationsRequest lists a user's notifications.
 message ListNotificationsRequest {
-  // user_id is the UUID of the user.
+  // user_id is the user whose notifications to list.
   string user_id = 1;
-  // unread_only filters to unread notifications when true.
+  // unread_only filters to only unread notifications.
   bool unread_only = 2;
-  // page controls pagination.
+  // page is the 1-based page number.
   int32 page = 3;
-  // page_size controls items per page.
+  // page_size is the number of items per page.
   int32 page_size = 4;
 }
 
-// ListNotificationsResponse contains a paginated list of notifications.
+// ListNotificationsResponse returns a page of notifications.
 message ListNotificationsResponse {
-  // notifications is the ordered list of notifications, most recent first.
+  // notifications is the current page.
   repeated Notification notifications = 1;
-  // total is the total number of matching notifications.
+  // total is the total number of notifications.
   int64 total = 2;
-  // unread_count is the number of unread notifications for this user.
+  // unread_count is the total number of unread notifications.
   int64 unread_count = 3;
 }
 
 // MarkReadRequest marks one or more notifications as read.
 message MarkReadRequest {
-  // user_id is the UUID of the user.
+  // user_id is the notification owner.
   string user_id = 1;
-  // notification_ids is the list of notification UUIDs to mark as read.
+  // notification_ids are the UUIDs to mark as read.
   repeated string notification_ids = 2;
 }
 
-// MarkReadResponse confirms the notifications were marked as read.
+// MarkReadResponse reports how many notifications were marked.
 message MarkReadResponse {
-  // updated_count is the number of notifications successfully marked.
+  // updated_count is the number of notifications marked read.
   int32 updated_count = 1;
+}
+
+// NotificationService manages in-app notifications and user preferences.
+service NotificationService {
+  // SendNotification creates and dispatches a notification (internal).
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+  // GetPreferences returns a user's notification settings.
+  rpc GetPreferences(GetPreferencesRequest) returns (GetPreferencesResponse);
+  // UpdatePreferences updates a user's notification settings.
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (UpdatePreferencesResponse);
+  // ListNotifications returns the user's notifications, newest first.
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  // MarkRead marks one or more notifications as read.
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
 }

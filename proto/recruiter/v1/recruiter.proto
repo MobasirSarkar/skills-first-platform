@@ -1,254 +1,253 @@
-// Package skills.recruiter.v1 defines the RecruiterService for companies, jobs, and candidate discovery.
-syntax = "proto3";
+﻿syntax = "proto3";
 
+// RecruiterService manages companies, job postings, and blinded candidate discovery.
 package skills.recruiter.v1;
 
-import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
+import "common/v1/common.proto";
 
 option go_package = "github.com/skills-first/platform/gen/proto/go/recruiter/v1;recruiterv1";
 
-// RecruiterService manages companies, job postings, and capability-based candidate search.
-service RecruiterService {
-  // CreateCompany registers a new company on the platform.
-  rpc CreateCompany(CreateCompanyRequest) returns (CreateCompanyResponse);
-  // GetCompany returns a company by ID.
-  rpc GetCompany(GetCompanyRequest) returns (GetCompanyResponse);
-  // UpdateCompany updates editable fields on a company.
-  rpc UpdateCompany(UpdateCompanyRequest) returns (UpdateCompanyResponse);
-  // CreateJob creates a new job posting under a company.
-  rpc CreateJob(CreateJobRequest) returns (CreateJobResponse);
-  // GetJob returns a single job by ID.
-  rpc GetJob(GetJobRequest) returns (GetJobResponse);
-  // ListJobs returns paginated jobs for a company.
-  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
-  // SearchCandidates returns candidates matching capability requirements (blinded).
-  rpc SearchCandidates(SearchCandidatesRequest) returns (SearchCandidatesResponse);
-  // GetBlindedCandidateProfile returns capability scores without PII.
-  rpc GetBlindedCandidateProfile(GetBlindedCandidateProfileRequest) returns (GetBlindedCandidateProfileResponse);
-  // ShortlistCandidate flags a candidate for a job opening.
-  rpc ShortlistCandidate(ShortlistCandidateRequest) returns (ShortlistCandidateResponse);
-}
-
 // JobStatus tracks the lifecycle of a job posting.
 enum JobStatus {
-  // JOB_STATUS_UNSPECIFIED is the default zero value.
+  // JOB_STATUS_UNSPECIFIED is the zero value.
   JOB_STATUS_UNSPECIFIED = 0;
   // JOB_STATUS_DRAFT means the job is not yet visible to candidates.
   JOB_STATUS_DRAFT = 1;
-  // JOB_STATUS_OPEN means candidates can view and be matched against this job.
+  // JOB_STATUS_OPEN means the job is actively accepting applications.
   JOB_STATUS_OPEN = 2;
-  // JOB_STATUS_PAUSED means the job is temporarily hidden from candidate discovery.
+  // JOB_STATUS_PAUSED means hiring is temporarily paused.
   JOB_STATUS_PAUSED = 3;
-  // JOB_STATUS_CLOSED means hiring is complete; the job is no longer active.
+  // JOB_STATUS_CLOSED means the position is filled or cancelled.
   JOB_STATUS_CLOSED = 4;
 }
 
-// Company represents an organisation that uses the platform to hire engineers.
+// Company is an organisation using the platform to hire.
 message Company {
-  // id is the UUID of the company.
+  // id is a UUID.
   string id = 1;
-  // name is the public company name.
+  // name is the company display name.
   string name = 2;
-  // website is the company's URL.
+  // website is the company URL.
   string website = 3;
-  // description is a short company overview.
+  // description is a short company bio.
   string description = 4;
-  // created_at is when the company was registered.
+  // created_at is when the company was created.
   google.protobuf.Timestamp created_at = 5;
 }
 
-// JobRequirement specifies a minimum capability score for a job.
+// JobRequirement constrains a job to a minimum score on one capability dimension.
 message JobRequirement {
-  // dimension is the capability dimension this requirement applies to.
+  // dimension identifies the capability.
   skills.common.v1.CapabilityDimension dimension = 1;
-  // min_score is the minimum 0–100 score a candidate must have. Zero means no minimum.
+  // min_score is the minimum score (0-100) required.
   int32 min_score = 2;
-  // required indicates whether this dimension is mandatory (vs. preferred).
+  // required flags whether this dimension is mandatory vs preferred.
   bool required = 3;
 }
 
-// Job is a hiring opening posted by a company.
+// Job is a role posted by a company.
 message Job {
-  // id is the UUID of the job.
+  // id is a UUID.
   string id = 1;
-  // company_id is the UUID of the posting company.
+  // company_id is the posting company.
   string company_id = 2;
-  // title is the job title displayed to candidates.
+  // title is the job title.
   string title = 3;
-  // description is the full job description.
+  // description is the role description.
   string description = 4;
-  // requirements is the list of capability requirements for this role.
+  // requirements are the capability score requirements.
   repeated JobRequirement requirements = 5;
-  // status is the current lifecycle state of the job posting.
+  // status tracks the job lifecycle.
   JobStatus status = 6;
   // created_at is when the job was created.
   google.protobuf.Timestamp created_at = 7;
 }
 
-// BlindedCandidateProfile exposes capability scores without any PII.
-// Years of experience, degree, and employer are intentionally omitted.
-message BlindedCandidateProfile {
-  // candidate_id is the UUID used to later request unblinding (post-interest).
-  string candidate_id = 1;
-  // overall_score is the candidate's weighted aggregate capability score.
-  int32 overall_score = 2;
-  // overall_confidence reflects the evidence backing the overall score.
-  skills.common.v1.CapabilityConfidence overall_confidence = 3;
-  // dimension_scores contains per-dimension scores relevant to the job.
-  repeated DimensionScoreSummary dimension_scores = 4;
-  // assessment_count is the total number of assessments completed.
-  int32 assessment_count = 5;
-}
-
-// DimensionScoreSummary is a lightweight score view used in candidate search results.
+// DimensionScoreSummary is a blinded score summary for one capability dimension.
 message DimensionScoreSummary {
-  // dimension is the capability dimension.
+  // dimension identifies the capability.
   skills.common.v1.CapabilityDimension dimension = 1;
-  // score is the 0–100 score for this dimension.
+  // score is 0-100.
   int32 score = 2;
-  // confidence reflects the evidence backing this score.
+  // confidence reflects statistical confidence.
   skills.common.v1.CapabilityConfidence confidence = 3;
 }
 
-// CreateCompanyRequest registers a new company.
+// BlindedCandidateProfile is a candidate profile with PII removed for unbiased review.
+message BlindedCandidateProfile {
+  // candidate_id is an opaque reference (no PII).
+  string candidate_id = 1;
+  // overall_score is the candidate's weighted average capability score.
+  int32 overall_score = 2;
+  // overall_confidence reflects aggregate statistical confidence.
+  skills.common.v1.CapabilityConfidence overall_confidence = 3;
+  // dimension_scores are the per-dimension aggregated scores.
+  repeated DimensionScoreSummary dimension_scores = 4;
+  // assessment_count is the number of scored assessments.
+  int32 assessment_count = 5;
+}
+
+// CreateCompanyRequest creates a company profile.
 message CreateCompanyRequest {
-  // recruiter_user_id is the UUID of the recruiter creating the company.
+  // recruiter_user_id is the owning recruiter's user UUID.
   string recruiter_user_id = 1;
-  // name is the company's public name.
+  // name is the company display name.
   string name = 2;
-  // website is the company's URL.
+  // website is the company URL.
   string website = 3;
-  // description is a short company overview.
+  // description is a short company bio.
   string description = 4;
 }
 
-// CreateCompanyResponse contains the newly created company.
+// CreateCompanyResponse returns the created company.
 message CreateCompanyResponse {
-  // company is the newly created company.
+  // company is the created record.
   Company company = 1;
 }
 
 // GetCompanyRequest fetches a company by ID.
 message GetCompanyRequest {
-  // company_id is the UUID of the company to fetch.
+  // company_id is the company UUID.
   string company_id = 1;
 }
 
-// GetCompanyResponse contains the requested company.
+// GetCompanyResponse returns the company.
 message GetCompanyResponse {
-  // company is the requested company.
+  // company is the requested record.
   Company company = 1;
 }
 
-// UpdateCompanyRequest updates editable company fields.
+// UpdateCompanyRequest updates a company profile.
 message UpdateCompanyRequest {
-  // company_id is the UUID of the company to update.
+  // company_id is the company to update.
   string company_id = 1;
-  // name is the updated company name.
+  // name replaces the existing display name.
   string name = 2;
-  // website is the updated company URL.
+  // website replaces the existing URL.
   string website = 3;
-  // description is the updated company overview.
+  // description replaces the existing bio.
   string description = 4;
 }
 
-// UpdateCompanyResponse contains the updated company.
+// UpdateCompanyResponse returns the updated company.
 message UpdateCompanyResponse {
-  // company is the updated company.
+  // company is the updated record.
   Company company = 1;
 }
 
-// CreateJobRequest creates a new job posting.
+// CreateJobRequest creates a job posting.
 message CreateJobRequest {
-  // company_id is the UUID of the company posting the job.
+  // company_id is the posting company.
   string company_id = 1;
   // title is the job title.
   string title = 2;
-  // description is the full job description.
+  // description is the role description.
   string description = 3;
-  // requirements lists the capability requirements for the role.
+  // requirements are the capability score requirements.
   repeated JobRequirement requirements = 4;
 }
 
-// CreateJobResponse contains the newly created job.
+// CreateJobResponse returns the created job.
 message CreateJobResponse {
-  // job is the newly created job posting (status = DRAFT by default).
+  // job is the created record.
   Job job = 1;
 }
 
-// GetJobRequest fetches a single job by ID.
+// GetJobRequest fetches a job by ID.
 message GetJobRequest {
-  // job_id is the UUID of the job to fetch.
+  // job_id is the job UUID.
   string job_id = 1;
 }
 
-// GetJobResponse contains the requested job.
+// GetJobResponse returns the job.
 message GetJobResponse {
-  // job is the requested job posting.
+  // job is the requested record.
   Job job = 1;
 }
 
-// ListJobsRequest paginates the jobs for a company.
+// ListJobsRequest lists jobs for a company.
 message ListJobsRequest {
-  // company_id is the UUID of the company whose jobs are listed.
+  // company_id filters by company.
   string company_id = 1;
-  // status filters to jobs in a specific state. Zero value returns all.
+  // status filters by job status (zero value = all).
   JobStatus status = 2;
-  // page controls pagination.
+  // page carries pagination parameters.
   skills.common.v1.PageRequest page = 3;
 }
 
-// ListJobsResponse contains a paginated list of jobs for a company.
+// ListJobsResponse returns a page of jobs.
 message ListJobsResponse {
-  // jobs is the list of matching job postings.
+  // jobs is the current page.
   repeated Job jobs = 1;
-  // page contains pagination metadata.
+  // page is the pagination metadata.
   skills.common.v1.PageResponse page = 2;
 }
 
-// SearchCandidatesRequest finds candidates matching capability requirements (blinded).
+// SearchCandidatesRequest searches for candidates by capability scores.
 message SearchCandidatesRequest {
-  // job_id is the UUID of the job to match against (uses the job's requirements).
+  // job_id is used to apply job-specific dimension requirements.
   string job_id = 1;
-  // min_overall_score is an optional overall score floor (0–100).
+  // min_overall_score filters candidates below this threshold.
   int32 min_overall_score = 2;
-  // page controls pagination.
+  // page carries pagination parameters.
   skills.common.v1.PageRequest page = 3;
-  // sort_by_score sorts results by overall_score descending when true.
+  // sort_by_score orders results by overall_score descending when true.
   bool sort_by_score = 4;
 }
 
-// SearchCandidatesResponse contains matched blinded candidate profiles.
+// SearchCandidatesResponse returns a blinded page of matching candidates.
 message SearchCandidatesResponse {
-  // candidates is the list of blinded profiles matching the search.
+  // candidates is the current page (PII removed).
   repeated BlindedCandidateProfile candidates = 1;
-  // page contains pagination metadata.
+  // page is the pagination metadata.
   skills.common.v1.PageResponse page = 2;
 }
 
-// GetBlindedCandidateProfileRequest fetches a single blinded profile.
+// GetBlindedCandidateProfileRequest fetches a blinded candidate profile.
 message GetBlindedCandidateProfileRequest {
-  // candidate_id is the UUID of the candidate.
+  // candidate_id is the candidate UUID.
   string candidate_id = 1;
 }
 
-// GetBlindedCandidateProfileResponse contains the candidate's blinded capability profile.
+// GetBlindedCandidateProfileResponse returns the blinded profile.
 message GetBlindedCandidateProfileResponse {
-  // profile is the blinded candidate profile.
+  // profile is the blinded candidate record.
   BlindedCandidateProfile profile = 1;
 }
 
-// ShortlistCandidateRequest marks a candidate as shortlisted for a job.
+// ShortlistCandidateRequest flags a candidate as shortlisted for a job.
 message ShortlistCandidateRequest {
-  // job_id is the UUID of the job.
+  // job_id is the job the candidate is shortlisted for.
   string job_id = 1;
-  // candidate_id is the UUID of the candidate being shortlisted.
+  // candidate_id is the shortlisted candidate.
   string candidate_id = 2;
 }
 
-// ShortlistCandidateResponse confirms the shortlist action.
+// ShortlistCandidateResponse confirms the shortlisting.
 message ShortlistCandidateResponse {
-  // shortlisted confirms the candidate was added to the shortlist.
+  // shortlisted is true if the candidate was newly shortlisted.
   bool shortlisted = 1;
+}
+
+// RecruiterService manages companies, job postings, and blinded candidate discovery.
+service RecruiterService {
+  // CreateCompany creates a company profile for the authenticated recruiter.
+  rpc CreateCompany(CreateCompanyRequest) returns (CreateCompanyResponse);
+  // GetCompany returns a company by ID.
+  rpc GetCompany(GetCompanyRequest) returns (GetCompanyResponse);
+  // UpdateCompany updates a company profile.
+  rpc UpdateCompany(UpdateCompanyRequest) returns (UpdateCompanyResponse);
+  // CreateJob creates a job posting under a company.
+  rpc CreateJob(CreateJobRequest) returns (CreateJobResponse);
+  // GetJob returns a job by ID.
+  rpc GetJob(GetJobRequest) returns (GetJobResponse);
+  // ListJobs returns paginated jobs for a company.
+  rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+  // SearchCandidates searches by capability scores; results are blinded (no PII).
+  rpc SearchCandidates(SearchCandidatesRequest) returns (SearchCandidatesResponse);
+  // GetBlindedCandidateProfile returns a capability profile without PII.
+  rpc GetBlindedCandidateProfile(GetBlindedCandidateProfileRequest) returns (GetBlindedCandidateProfileResponse);
+  // ShortlistCandidate flags a candidate as shortlisted for a job.
+  rpc ShortlistCandidate(ShortlistCandidateRequest) returns (ShortlistCandidateResponse);
 }

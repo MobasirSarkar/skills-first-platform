@@ -1,126 +1,125 @@
-// Package skills.scoring.v1 defines the ScoringService for AI evaluation and capability calculation.
-syntax = "proto3";
+﻿syntax = "proto3";
 
+// ScoringService runs AI evaluation and exposes submission scores.
 package skills.scoring.v1;
 
-import "common/v1/common.proto";
 import "google/protobuf/timestamp.proto";
+import "common/v1/common.proto";
 
 option go_package = "github.com/skills-first/platform/gen/proto/go/scoring/v1;scoringv1";
 
-// ScoringService evaluates candidate submissions and returns capability scores.
-service ScoringService {
-  // GetSubmissionScore returns the AI-generated score for a given submission.
-  rpc GetSubmissionScore(GetSubmissionScoreRequest) returns (GetSubmissionScoreResponse);
-  // GetCandidateScores returns aggregated scores for a candidate across all submissions.
-  rpc GetCandidateScores(GetCandidateScoresRequest) returns (GetCandidateScoresResponse);
-  // TriggerEvaluation requests immediate AI evaluation of a submission.
-  // Normally called by the NATS consumer; exposed for admin override.
-  rpc TriggerEvaluation(TriggerEvaluationRequest) returns (TriggerEvaluationResponse);
-}
-
-// EvaluationStatus tracks the lifecycle of an AI evaluation job.
+// EvaluationStatus tracks the AI evaluation lifecycle.
 enum EvaluationStatus {
-  // EVALUATION_STATUS_UNSPECIFIED is the default zero value.
+  // EVALUATION_STATUS_UNSPECIFIED is the zero value.
   EVALUATION_STATUS_UNSPECIFIED = 0;
-  // EVALUATION_STATUS_PENDING means the job is queued but not yet started.
+  // EVALUATION_STATUS_PENDING means the job is queued.
   EVALUATION_STATUS_PENDING = 1;
-  // EVALUATION_STATUS_EVALUATING means the AI scorer is actively processing.
+  // EVALUATION_STATUS_EVALUATING means the LLM call is in flight.
   EVALUATION_STATUS_EVALUATING = 2;
-  // EVALUATION_STATUS_COMPLETED means the evaluation finished successfully.
+  // EVALUATION_STATUS_COMPLETED means scores are ready.
   EVALUATION_STATUS_COMPLETED = 3;
-  // EVALUATION_STATUS_FAILED means the evaluation encountered an unrecoverable error.
+  // EVALUATION_STATUS_FAILED means the LLM call failed after retries.
   EVALUATION_STATUS_FAILED = 4;
 }
 
-// DimensionScore holds the AI-assigned score and reasoning for one capability dimension.
+// EvaluationCompletedEvent is published to NATS when AI scoring finishes.
+message EvaluationCompletedEvent {
+  // score_id is the created score record UUID.
+  string score_id = 1;
+  // submission_id is the scored submission.
+  string submission_id = 2;
+  // candidate_id is the evaluated candidate.
+  string candidate_id = 3;
+  // overall_score is the weighted average (0-100).
+  int32 overall_score = 4;
+  // occurred_at is when evaluation completed.
+  google.protobuf.Timestamp occurred_at = 5;
+}
+
+// DimensionScore is the AI score for one capability dimension.
 message DimensionScore {
-  // dimension identifies which capability dimension was evaluated.
+  // dimension identifies the capability being scored.
   skills.common.v1.CapabilityDimension dimension = 1;
-  // score is the 0–100 score assigned by the AI evaluator.
+  // score is 0-100.
   int32 score = 2;
-  // weight is the fractional weight of this dimension in the overall score (0.0–1.0).
+  // weight is the fractional contribution to the overall score.
   double weight = 3;
-  // reasoning is the AI evaluator's explanation for the assigned score.
+  // reasoning is the LLM's explanation for the score.
   string reasoning = 4;
 }
 
-// SubmissionScore is the complete scoring result for a single assessment submission.
+// SubmissionScore is the AI assessment result for a single submission.
 message SubmissionScore {
-  // id is the UUID of this scoring record.
+  // id is a UUID.
   string id = 1;
-  // submission_id is the UUID of the submission that was evaluated.
+  // submission_id is the scored submission.
   string submission_id = 2;
-  // candidate_id is the UUID of the candidate.
+  // candidate_id is the evaluated candidate.
   string candidate_id = 3;
-  // overall_score is the weighted aggregate of all dimension scores.
+  // overall_score is the weighted average across dimensions (0-100).
   int32 overall_score = 4;
-  // dimension_scores contains one entry per evaluated capability dimension.
+  // dimension_scores are the per-dimension results.
   repeated DimensionScore dimension_scores = 5;
-  // status is the current evaluation lifecycle state.
+  // status tracks the evaluation lifecycle.
   EvaluationStatus status = 6;
-  // llm_provider is the name of the LLM provider used (e.g. "anthropic").
+  // llm_provider is which AI provider produced these scores.
   string llm_provider = 7;
-  // llm_model is the specific model used for evaluation.
+  // llm_model is the exact model used.
   string llm_model = 8;
-  // evaluated_at is the time the evaluation completed.
+  // evaluated_at is when scoring completed.
   google.protobuf.Timestamp evaluated_at = 9;
 }
 
 // GetSubmissionScoreRequest fetches the score for a specific submission.
 message GetSubmissionScoreRequest {
-  // submission_id is the UUID of the submission whose score is requested.
+  // submission_id is the submission UUID.
   string submission_id = 1;
 }
 
-// GetSubmissionScoreResponse contains the score for the requested submission.
+// GetSubmissionScoreResponse returns the submission score.
 message GetSubmissionScoreResponse {
-  // score is the scoring result. Not set if evaluation is still pending.
+  // score is the requested submission score.
   SubmissionScore score = 1;
 }
 
-// GetCandidateScoresRequest fetches all scoring records for a candidate.
+// GetCandidateScoresRequest lists scores for a candidate.
 message GetCandidateScoresRequest {
-  // candidate_id is the UUID of the candidate.
+  // candidate_id is the candidate UUID.
   string candidate_id = 1;
-  // page controls pagination.
+  // page carries pagination parameters.
   skills.common.v1.PageRequest page = 2;
 }
 
-// GetCandidateScoresResponse contains a paginated list of a candidate's scores.
+// GetCandidateScoresResponse returns a page of submission scores.
 message GetCandidateScoresResponse {
-  // scores is the list of scoring records, most recent first.
+  // scores is the current page.
   repeated SubmissionScore scores = 1;
-  // page contains pagination metadata.
+  // page is the pagination metadata.
   skills.common.v1.PageResponse page = 2;
 }
 
 // TriggerEvaluationRequest requests immediate AI evaluation of a submission.
 message TriggerEvaluationRequest {
-  // submission_id is the UUID of the submission to evaluate.
+  // submission_id is the submission to evaluate.
   string submission_id = 1;
-  // force overrides existing evaluation results if true.
+  // force re-evaluates even if a score already exists.
   bool force = 2;
 }
 
-// TriggerEvaluationResponse confirms the evaluation was queued or started.
+// TriggerEvaluationResponse returns the score ID and initial status.
 message TriggerEvaluationResponse {
-  // score_id is the UUID of the scoring record created (status will be PENDING or EVALUATING).
+  // score_id is the score record UUID.
   string score_id = 1;
-  // status is the current evaluation status after triggering.
+  // status is the current evaluation status.
   EvaluationStatus status = 2;
 }
 
-// EvaluationCompletedEvent is published when AI scoring finishes successfully.
-message EvaluationCompletedEvent {
-  // score_id is the UUID of the completed scoring record.
-  string score_id = 1;
-  // submission_id is the UUID of the evaluated submission.
-  string submission_id = 2;
-  // candidate_id is the UUID of the candidate.
-  string candidate_id = 3;
-  // overall_score is the final aggregate score.
-  int32 overall_score = 4;
-  // occurred_at is the time evaluation completed.
-  google.protobuf.Timestamp occurred_at = 5;
+// ScoringService provides AI-driven evaluation of candidate submissions.
+service ScoringService {
+  // GetSubmissionScore returns the score for a specific submission.
+  rpc GetSubmissionScore(GetSubmissionScoreRequest) returns (GetSubmissionScoreResponse);
+  // GetCandidateScores returns paginated scores for a candidate.
+  rpc GetCandidateScores(GetCandidateScoresRequest) returns (GetCandidateScoresResponse);
+  // TriggerEvaluation enqueues AI scoring for a submission.
+  rpc TriggerEvaluation(TriggerEvaluationRequest) returns (TriggerEvaluationResponse);
 }
